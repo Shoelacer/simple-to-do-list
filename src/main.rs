@@ -1,7 +1,5 @@
 use std::io::{self, Read};
 
-use crate::Priority::Low;
-
 enum Priority {
     Low,
     Medium,
@@ -15,26 +13,55 @@ struct Task {
     completed: bool,
 }
 
+impl Task {
+    fn new(id: u32) -> Self {
+        let mut name = String::new();
+        let mut priority = String::new();
+        println!("Describe the task: ");
+        io::stdin().read_line(&mut name).expect("Error");
+        println!("Is it Low (L), Medium (M), or High (H) priority?");
+        let priority = loop {
+            io::stdin().read_line(&mut priority).expect("Error");
+            priority = priority.to_string().trim_end().to_uppercase();
+            match &priority[..] {
+                "L" => {
+                    break Priority::Low;
+                }
+                "M" => {
+                    break Priority::Medium;
+                }
+                "H" => {
+                    break Priority::High;
+                }
+                _ => println!("Please describe the priority with an L, M, or H:"),
+            }
+        };
+
+        Self {
+            id,
+            name,
+            priority,
+            completed: false,
+        }
+    }
+}
+
 struct TaskList {
     task_list: Vec<Task>,
+    curr_id: u32,
 }
 
 impl TaskList {
     fn new() -> Self {
         TaskList {
             task_list: Vec::new(),
+            curr_id: 0,
         }
     }
     fn add_task(&mut self) {
-        println!("Task Name: ");
-        let mut task = Task {
-            id: 0,
-            name: String::from(""),
-            priority: Low,
-            completed: false,
-        };
-        io::stdin().read_line(&mut task.name).expect("Error");
+        let task = Task::new(self.curr_id);
         self.task_list.push(task);
+        self.curr_id += 1;
     }
 }
 
