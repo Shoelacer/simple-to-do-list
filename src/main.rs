@@ -1,4 +1,4 @@
-use std::io::{self, Read};
+use std::io;
 
 enum Priority {
     Low,
@@ -63,6 +63,26 @@ impl TaskList {
         self.task_list.push(task);
         self.curr_id += 1;
     }
+    fn complete_task(&mut self) {
+        let mut id = String::new();
+        println!("Enter the id of the completed task: ");
+        let id: usize = loop {
+            id.clear();
+            io::stdin().read_line(&mut id).expect("Couldn't read line");
+            match id.trim_end().parse::<usize>() {
+                Ok(n) => break n,
+                Err(e) => {
+                    println!("Please enter a valid id (must be a non-negative integer). ");
+                }
+            }
+        };
+        if id < self.task_list.len() {
+            self.task_list[id].completed = true;
+            println!("{} has been marked as complete.", self.task_list[id].name);
+        } else {
+            println!("Task with id: {id} does not exist.");
+        }
+    }
 }
 
 fn main() {
@@ -79,7 +99,7 @@ fn main() {
         match &command[..] {
             "add" => task_list.add_task(),
             "list" => println!("List"),
-            "complete" => println!("Complete"),
+            "complete" => task_list.complete_task(),
             "delete" => println!("Delete"),
             "quit" => println!("Quitting..."),
             _ => println!("Invalid Command"),
