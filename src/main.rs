@@ -1,12 +1,14 @@
+use serde::{Deserialize, Serialize};
 use std::io;
 
-#[derive(Debug)]
+#[derive(Serialize, Deserialize, Debug)]
 enum Priority {
     Low,
     Medium,
     High,
 }
 
+#[derive(Serialize, Deserialize, Debug)]
 struct Task {
     id: u32,
     name: String,
@@ -19,9 +21,11 @@ impl Task {
         let mut name = String::new();
         let mut priority = String::new();
         println!("Describe the task: ");
+        print_arrow();
         io::stdin().read_line(&mut name).expect("Error");
         name = String::from(name.to_string().trim_end());
         println!("Is it Low (L), Medium (M), or High (H) priority?");
+        print_arrow();
         let priority = loop {
             priority.clear();
             io::stdin().read_line(&mut priority).expect("Error");
@@ -49,6 +53,7 @@ impl Task {
     }
 }
 
+#[derive(Serialize, Deserialize, Debug)]
 struct TaskList {
     task_list: Vec<Task>,
     curr_id: u32,
@@ -67,18 +72,8 @@ impl TaskList {
         self.curr_id += 1;
     }
     fn complete_task(&mut self) {
-        let mut id = String::new();
         println!("Enter the id of the completed task: ");
-        let id: usize = loop {
-            id.clear();
-            io::stdin().read_line(&mut id).expect("Couldn't read line");
-            match id.trim_end().parse::<usize>() {
-                Ok(n) => break n,
-                Err(e) => {
-                    println!("Please enter a valid id (must be a non-negative integer). ");
-                }
-            }
-        };
+        let id = TaskList::get_id_from_user();
         if id < self.task_list.len() {
             self.task_list[id].completed = true;
             println!("{} has been marked as complete.", self.task_list[id].name);
@@ -100,18 +95,8 @@ impl TaskList {
         }
     }
     fn delete_task(&mut self) {
-        let mut id = String::new();
         println!("Enter the id of the task to delete: ");
-        let id: usize = loop {
-            id.clear();
-            io::stdin().read_line(&mut id).expect("Couldn't read line");
-            match id.trim_end().parse::<usize>() {
-                Ok(n) => break n,
-                Err(e) => {
-                    println!("Please enter a valid id (must be a non-negative integer). ");
-                }
-            }
-        };
+        let id = TaskList::get_id_from_user();
         if id < self.task_list.len() {
             println!(
                 "{} has been deleted. Remaining tasks have been shifted forward.",
@@ -122,15 +107,58 @@ impl TaskList {
             println!("Task with id: {id} does not exist.");
         }
     }
+    fn get_id_from_user() -> usize {
+        print_arrow();
+        let mut id = String::new();
+        let id: usize = loop {
+            id.clear();
+            io::stdin().read_line(&mut id).expect("Couldn't read line");
+            match id.trim_end().parse::<usize>() {
+                Ok(n) => break n,
+                Err(e) => {
+                    println!("Please enter a valid id (must be a non-negative integer). ");
+                }
+            }
+        };
+        id
+    }
+    fn save_to_file(&self, filename: &str) -> Result<(), Box<dyn std::error::Error>> {
+        let json = serde_json::to_string_pretty(self)?;
+        std::fs::write(filename, json)?;
+        Ok(())
+    }
+    fn load_from_file(filename: &str) -> Result<Self, Box<dyn std::error::Error>> {
+        let json = std::fs::read_to_string(filename)?;
+        let task_list: TaskList = serde_json::from_str(&json)?;
+        Ok(task_list)
+    }
+}
+
+fn print_arrow() {
+    print!("> ");
+    io::Write::flush(&mut io::stdout()).unwrap_or(());
 }
 
 fn main() {
+    println!("Welcome to this simple To-Do List!");
     let mut command: String = String::new();
-    let mut task_list = TaskList::new();
+    let filename = "to_do_list.json";
+    let mut task_list = match TaskList::load_from_file(filename) {
+        Ok(list) => {
+            println!("Loaded {} tasks from {}", list.task_list.len(), filename);
+            list
+        }
+        Err(_) => {
+            println!("No save file found. Starting fresh.");
+            TaskList::new()
+        }
+    };
 
     while command.to_lowercase() != "quit" {
         command.clear();
-        println!("Next Command: ");
+        println!("Type a command or type \"help\" for more info: ");
+        print_arrow();
+
         io::stdin()
             .read_line(&mut command)
             .expect("Failed to read line");
@@ -140,7 +168,25 @@ fn main() {
             "list" => task_list.list_tasks(),
             "complete" => task_list.complete_task(),
             "delete" => task_list.delete_task(),
-            "quit" => println!("Quitting..."),
+            "quit" => {
+                task_list
+                    .save_to_file(filename)
+                    .expect("Could not save file");
+                println!("Quitting...");
+            }
+            "clear" => {
+                task_list.task_list.clear();
+                println!("To-Do List has been cleared.");
+            }
+            "help" => println!(
+                "Commands:\n
+                Add: Adds a task to the To-Do List with a name & priority\n
+                List: Lists all current tasks in the list\n
+                Complete: Marks a task of a given id as complete\n
+                Delete: Deletes the task of a given id\n
+                Quit: Quits the To-Do List\n
+                Help: Displays this menu\n"
+            ),
             _ => println!("Invalid Command"),
         }
     }
