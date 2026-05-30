@@ -1,5 +1,6 @@
 use std::io;
 
+#[derive(Debug)]
 enum Priority {
     Low,
     Medium,
@@ -19,8 +20,10 @@ impl Task {
         let mut priority = String::new();
         println!("Describe the task: ");
         io::stdin().read_line(&mut name).expect("Error");
+        name = String::from(name.to_string().trim_end());
         println!("Is it Low (L), Medium (M), or High (H) priority?");
         let priority = loop {
+            priority.clear();
             io::stdin().read_line(&mut priority).expect("Error");
             priority = priority.to_string().trim_end().to_uppercase();
             match &priority[..] {
@@ -83,6 +86,19 @@ impl TaskList {
             println!("Task with id: {id} does not exist.");
         }
     }
+    fn list_tasks(&self) {
+        for task in &self.task_list {
+            let complete = if task.completed {
+                "Complete"
+            } else {
+                "Incomplete"
+            };
+            println!(
+                "{}: {}, {:?}, {complete}",
+                task.id, task.name, task.priority
+            );
+        }
+    }
 }
 
 fn main() {
@@ -98,7 +114,7 @@ fn main() {
         command = command.trim_end().to_string().to_lowercase();
         match &command[..] {
             "add" => task_list.add_task(),
-            "list" => println!("List"),
+            "list" => task_list.list_tasks(),
             "complete" => task_list.complete_task(),
             "delete" => println!("Delete"),
             "quit" => println!("Quitting..."),
