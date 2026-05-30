@@ -99,6 +99,29 @@ impl TaskList {
             );
         }
     }
+    fn delete_task(&mut self) {
+        let mut id = String::new();
+        println!("Enter the id of the task to delete: ");
+        let id: usize = loop {
+            id.clear();
+            io::stdin().read_line(&mut id).expect("Couldn't read line");
+            match id.trim_end().parse::<usize>() {
+                Ok(n) => break n,
+                Err(e) => {
+                    println!("Please enter a valid id (must be a non-negative integer). ");
+                }
+            }
+        };
+        if id < self.task_list.len() {
+            println!(
+                "{} has been deleted. Remaining tasks have been shifted forward.",
+                self.task_list[id].name
+            );
+            self.task_list.remove(id);
+        } else {
+            println!("Task with id: {id} does not exist.");
+        }
+    }
 }
 
 fn main() {
@@ -116,7 +139,7 @@ fn main() {
             "add" => task_list.add_task(),
             "list" => task_list.list_tasks(),
             "complete" => task_list.complete_task(),
-            "delete" => println!("Delete"),
+            "delete" => task_list.delete_task(),
             "quit" => println!("Quitting..."),
             _ => println!("Invalid Command"),
         }
