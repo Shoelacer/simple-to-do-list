@@ -103,6 +103,7 @@ impl TaskList {
                 self.task_list[id].name
             );
             self.task_list.remove(id);
+            self.curr_id -= 1;
         } else {
             println!("Task with id: {id} does not exist.");
         }
@@ -176,6 +177,7 @@ fn main() {
             }
             "clear" => {
                 task_list.task_list.clear();
+                task_list.curr_id = 0;
                 println!("To-Do List has been cleared.");
             }
             "help" => println!(
